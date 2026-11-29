@@ -190,6 +190,25 @@ window.FILM_DATA = {
  "history": {
   "champions": [
    {
+    "id": "c2026",
+    "season": 2026,
+    "team": "Team Luke",
+    "captain": "Luke Billings",
+    "mvp": "",
+    "score": "Lost the first final to Team Danny (Game 10), then beat them in Game 11",
+    "roster": [
+     "Luke Billings",
+     "Jack Billings",
+     "Mike Surtz",
+     "Darren Henderson",
+     "Matt Heverin",
+     "Mike Stamboulian",
+     "Ethan Kaplan",
+     "Brian Nodine"
+    ],
+    "note": "Had a first-round bye, won the winners bracket (Games 3 & 7)."
+   },
+   {
     "id": "c2025",
     "season": 2025,
     "team": "Team Danny",

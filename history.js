@@ -266,6 +266,27 @@ function renderHistory(){
   root.querySelectorAll(".plk").forEach(el => { if (byName[el.dataset.n]) linkName(el, el.dataset.n); });
 }
 
+// Teams to pick from in the champion form, for one year: the live draft's teams (this season, with trades
+// and late adds) plus any rosters saved in the Film Room data (FD.rosters, e.g. 2025). roster includes the captain.
+function champTeamsFor(year){
+  const out = [], seen = new Set();
+  const L = window.TBC && TBC.live;
+  if (year === CURRENT_SEASON && L && Array.isArray(L.order) && typeof rosterOf === "function")
+    L.order.forEach(cap => { const name = draftTeamName(cap); seen.add(name); out.push({name, captain: cap, roster: [cap, ...rosterOf(L, cap).map(r => r.name)]}); });
+  Object.entries((FD.rosters || {})[year] || {}).forEach(([ab, list]) => {
+    const T = team(year, ab), name = T.name;
+    if (seen.has(name) || !(list || []).length) return;
+    seen.add(name); out.push({name, captain: T.captain || list[0], roster: [...list]});
+  });
+  return out;
+}
+// Roster options = every board player, plus anyone already on this champion's roster who isn't on the board.
+function champRosterOptions(sel){
+  const names = [...players].sort((a,b) => a.last.localeCompare(b.last)).map(p => p.name);
+  sel.forEach(n => { if (!names.includes(n)) names.push(n); });
+  return names.map(n => `<option ${sel.includes(n) ? "selected" : ""}>${esc(n)}</option>`).join("");
+}
+
 function champForm(c){
   const isNew = !c;
   const H = histHistory();
@@ -275,11 +296,13 @@ function champForm(c){
     <div class="sub">Add every year — including ones before this site existed.</div>
     <div class="fgrid">
       <div class="fld"><label>Year</label><input id="cSeason" type="number" value="${esc(c.season)}"></div>
+      <div class="fld"><label>Winning team</label><select id="cPick"></select></div>
+      <div class="fld full minor" id="cPickNote" style="margin-top:-4px;font-size:12px;color:var(--muted)">Pick the team and everyone on it (captain included) gets the ring. You can still add or remove anyone below.</div>
       <div class="fld"><label>Team name</label><input id="cTeam" value="${esc(c.team)}" placeholder="Team Surtz"></div>
       <div class="fld"><label>Captain</label><select id="cCap">${playerOptions(c.captain)}</select></div>
       <div class="fld"><label>MVP</label><select id="cMvp">${playerOptions(c.mvp)}</select></div>
       <div class="fld full"><label>Championship score (optional)</label><input id="cScore" value="${esc(c.score)}" placeholder="28-21 over Team Veres"></div>
-      <div class="fld full"><label>Roster (hold Ctrl / Cmd to pick several)</label><select id="cRoster" multiple size="8">${[...players].sort((a,b)=>a.last.localeCompare(b.last)).map(p => `<option ${c.roster.includes(p.name) ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div>
+      <div class="fld full"><label>Roster (hold Ctrl / Cmd to pick several)</label><select id="cRoster" multiple size="8">${champRosterOptions(c.roster)}</select></div>
       <div class="fld full"><label>Note (optional)</label><input id="cNote" value="${esc(c.note)}" placeholder="Walk-off TD in the snow"></div>
     </div>
     <div class="fm-foot">
@@ -287,6 +310,27 @@ function champForm(c){
       <div style="display:flex;gap:8px"><button class="obtn" id="cCancel">Cancel</button><button class="obtn solid" id="cSave">Save</button></div>
     </div>`, f => {
     f.querySelector("#cCancel").onclick = closeForm;
+    // "Winning team": fills the team name, captain and the whole roster in one pick.
+    const pick = f.querySelector("#cPick"), ros = f.querySelector("#cRoster");
+    let teams = [];
+    const fillPicker = () => {
+      teams = champTeamsFor(+val(f, "cSeason"));
+      const cur = teams.find(t => t.name === val(f, "cTeam") || (t.captain && t.captain === val(f, "cCap")));
+      pick.innerHTML = teams.length
+        ? `<option value="">Pick a team…</option>` + teams.map((t, i) => `<option value="${i}" ${t === cur ? "selected" : ""}>${esc(t.name)}${t.captain ? " (" + esc(t.captain) + ")" : ""}</option>`).join("")
+        : `<option value="">No teams saved for this year</option>`;
+      pick.disabled = !teams.length;
+    };
+    pick.onchange = () => {
+      const t = teams[+pick.value]; if (!pick.value || !t) return;
+      f.querySelector("#cTeam").value = t.name;
+      if (t.captain) f.querySelector("#cCap").value = t.captain;
+      const want = new Set(t.roster);
+      want.forEach(n => { if (![...ros.options].some(o => o.value === n)) ros.add(new Option(n, n)); });
+      [...ros.options].forEach(o => o.selected = want.has(o.value));
+    };
+    f.querySelector("#cSeason").addEventListener("change", fillPicker);
+    fillPicker();
     const del = f.querySelector("#cDel");
     if (del) del.onclick = () => { if (confirm("Delete this champion entry?")) { H.champions = H.champions.filter(x => x.id !== c.id); saveFD(); closeForm(); renderHistory(); } };
     f.querySelector("#cSave").onclick = () => {

@@ -9,6 +9,12 @@ function loadFD(){
   try { local = JSON.parse(localStorage.getItem(FILM_KEY) || "null"); } catch(e){}
   const d = local || JSON.parse(JSON.stringify(window.FILM_DATA || EMPTY_FD));
   d.teams = d.teams || {}; d.games = d.games || []; d.plays = d.plays || []; d.participation = d.participation || {};
+  // A browser with saved edits still picks up champions / awards added to film_data.js later (matched by id).
+  const src = (window.FILM_DATA || {}).history;
+  if (local && src) {
+    d.history = d.history || {};
+    ["champions", "awards"].forEach(k => { const have = new Set((d.history[k] = d.history[k] || []).map(x => x.id)); (src[k] || []).forEach(x => { if (!have.has(x.id)) d.history[k].push(JSON.parse(JSON.stringify(x))); }); });
+  }
   return d;
 }
 let FD = loadFD();
