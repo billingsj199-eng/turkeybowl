@@ -40,9 +40,14 @@ chains, which is worth less than a 5-yard TD. A 45-yard TD beats five 5-yard cat
    play when he's targeted and per-play rates would be misleading. Rate = role EPA / (games in that role + 1), so
    1–2 game samples sit nearer average. To count toward a role's scale: 2+ games and 30 QB plays / 10 targets / 8
    defensive plays. A QB who also runs routes gets a separate receiver grade for those plays.
-   **Overall grade** = the player's position grades blended by how many plays he had at each (e.g. Luke
-   Billings 69 = 84% QB 66 + 14% defense 87 + 3% receiver). It shows once at least one position is graded;
-   positions with too few plays still count, but only by their few plays.
+   **Overall grade = 50% offense + 50% defense** (Jack 12-02: doing nothing on offense should cost you).
+   Offense = a QB's QB grade; everyone else, receiving EPA spread over EVERY game he played (a game with no
+   targets counts as 0), graded against all the other non-QBs. Defense = his defense grade as is; with no
+   defense grade yet the overall is offense only. Needs 2+ games played.
+   **Defense is never hurt by not being targeted** (Jack 12-02: could be sitting snaps, or coverage so good
+   nobody threw there): games with no defensive plays aren't counted, and a small defensive sample is pulled
+   toward an AVERAGE defender (60), not toward 0. Few-play defenders only drop below 60 if the plays they were
+   in on went badly.
 8. **Success rate (DVOA's definition).** 1st down gains 45% of the yards needed, 2nd down 60%, 3rd/4th
    converts, or a TD.
 

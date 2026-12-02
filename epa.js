@@ -20,7 +20,7 @@
 //  6. Position grades (0-100): QBs as passers, receivers / ball carriers and defenders are each graded only
 //     against their own role (60 = average for that role), so a QB and a WR are never on one scale. Based on
 //     EPA PER GAME in that role (Jack 12-02), since who is on the field for each snap isn't charted.
-//     Overall grade = the role grades weighted by plays in each role.
+//     Overall grade = 50% offense (QB grade, or receiving EPA over every game played) + 50% defense grade.
 //  7. Success rate (DVOA's definition): 1st down gains 45% of the yards needed, 2nd down 60%,
 //     3rd/4th down converts, or a TD.
 
@@ -263,6 +263,7 @@ const EPA = (() => {
       const c = credits(p); if (!c) return;
       Object.entries(c.by).forEach(([n, b]) => {
         const t = tot[n] = tot[n] || {};
+        (t.allGames = t.allGames || new Set()).add((hostOf && hostOf(p.game)) || p.game);
         ["pass", "recv", "def"].forEach(role => {
           if (!b[role + "Play"] && !b[role]) return;
           const r = t[role] = t[role] || {epa: 0, n: 0, ok: 0, gs: new Set()};
@@ -273,8 +274,16 @@ const EPA = (() => {
     Object.keys(R).forEach(role => {
       const pool = [];
       Object.values(tot).forEach(t => { const r = t[role]; if (!r || !r.n) return;
-        r.games = r.gs.size; r.perGame = r.epa / r.games; r.adj = r.epa / (r.games + R[role].K); r.succ = r.ok / r.n * 100;
-        r.qualified = r.games >= R[role].minGames && r.n >= R[role].min;
+        r.games = r.gs.size; r.perGame = r.epa / r.games; r.succ = r.ok / r.n * 100;
+        r.qualified = r.games >= R[role].minGames && r.n >= R[role].min; });
+      // Small samples are pulled toward a starting point. Defense (Jack 12-02): toward the AVERAGE defender, so a
+      // player who is rarely thrown at (sat snaps, or covered so well nobody tried him) is never pushed below
+      // average just for having few plays; games with no defensive plays aren't counted at all.
+      // QB / receiver: toward 0 EPA, as before.
+      const q = Object.values(tot).map(t => t[role]).filter(r => r && r.n && r.qualified);
+      const prior = role === "def" && q.length ? q.reduce((a, r) => a + r.perGame, 0) / q.length : 0;
+      Object.values(tot).forEach(t => { const r = t[role]; if (!r || !r.n) return;
+        r.adj = (r.epa + R[role].K * prior) / (r.games + R[role].K);
         if (r.qualified) pool.push(r.adj); });
       const mean = pool.length ? pool.reduce((a, b) => a + b, 0) / pool.length : 0;
       const sd = pool.length > 1 ? Math.sqrt(pool.reduce((a, b) => a + (b - mean) ** 2, 0) / (pool.length - 1)) : 0;
@@ -282,15 +291,23 @@ const EPA = (() => {
         r.grade = sd > 0 ? Math.max(0, Math.min(100, 60 + 15 * (r.adj - mean) / sd)) : null;
         r.peers = pool.length; });
     });
-    // Overall grade (Jack 12-02): each role's grade weighted by how many plays the player had in that role,
-    // so a QB's overall is mostly his QB grade and a two-way player gets a real mix. Counts once at least one
-    // of his roles is graded (qualified); roles with too few plays still count, but only by their few plays.
+    // Overall grade (Jack 12-02): 50% offense + 50% defense, so doing nothing on offense costs you.
+    //  * Offense: a QB's QB grade. Everyone else: receiving EPA spread over EVERY game he played (a game with no
+    //    targets counts as 0), graded against all the other non-QBs (60 = average).
+    //  * Defense: his defense grade, as is. No defense grade yet -> overall = offense.
+    //  Counts once he has played 2+ games.
+    const offPool = [], offRate = t => ((t.recv && t.recv.epa) || 0) / (t.allGames.size + 1);
+    const isQB = t => !!(t.pass && t.pass.qualified);
+    Object.values(tot).forEach(t => { if (!isQB(t) && t.allGames.size >= 2) offPool.push(offRate(t)); });
+    const om = offPool.length ? offPool.reduce((a, b) => a + b, 0) / offPool.length : 0;
+    const osd = offPool.length > 1 ? Math.sqrt(offPool.reduce((a, b) => a + (b - om) ** 2, 0) / (offPool.length - 1)) : 0;
     Object.values(tot).forEach(t => {
-      let w = 0, sum = 0, games = 0, any = false;
-      Object.keys(R).forEach(role => { const r = t[role]; if (!r || !r.n || r.grade == null) return;
-        w += r.n; sum += r.n * r.grade; games = Math.max(games, r.games); if (r.qualified) any = true; });
-      if (w) t.overall = {grade: sum / w, n: w, games, qualified: any,
-        mix: Object.keys(R).filter(role => t[role] && t[role].n && t[role].grade != null).map(role => [role, Math.round(100 * t[role].n / w)])};
+      const games = t.allGames.size;
+      const off = isQB(t) ? t.pass.grade : osd > 0 ? Math.max(0, Math.min(100, 60 + 15 * (offRate(t) - om) / osd)) : null;
+      const def = t.def && t.def.grade != null ? t.def.grade : null;
+      if (off == null) return;
+      t.overall = {grade: def != null ? (off + def) / 2 : off, off, def, offFrom: isQB(t) ? "QB" : "receiving",
+        targets: (t.recv && t.recv.n) || 0, games, qualified: games >= 2};
     });
     return tot;
   }
