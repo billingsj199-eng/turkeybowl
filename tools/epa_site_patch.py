@@ -148,6 +148,22 @@ rep(F, '''  box.querySelectorAll("thead tr:last-child th").forEach(th => th.oncl
   box.querySelectorAll("thead tr:last-child th").forEach(th => th.onclick = () => {
     const k = th.dataset.k; if (SSF.tsort === k)''')
 
+# Film Room (Jack 12-02: "add epa to the film room plays too"): every play shows its down & distance and EPA;
+# when watching one player's plays, that player's own share of it too.
+rep(F, '''const descOf = p => p.desc || autoDesc(p);''', '''const descOf = p => p.desc || autoDesc(p);
+// "3rd & 4 at the 29 · −1.16 EPA" chip for a play (+ the filtered player's own share). Green = good for the offense.
+function epaChip(p, small){
+  if (typeof EPA === "undefined") return "";
+  const c = EPA.credits(p); if (!c) return "";
+  const v = c.grade.epa, sg = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2);
+  const tone = x => x > 0.05 ? "pos" : x < -0.05 ? "neg" : "";
+  const me = FS.player && c.by[FS.player], mine = me ? me.off + me.def : null;
+  const who = me ? `<span class="epa-me ${tone(mine)}" title="${esc(FS.player)}'s share of this play, graded against the matchup">${esc(initialName(FS.player))} ${sg(mine)}</span>` : "";
+  return `<span class="epa-chip ${tone(v)}${small ? " sm" : ""}" title="Expected Points Added for the offense: how much this play changed the points the drive was expected to score${c.grade.success ? " · a successful play" : ""}">${esc(EPA.situation(p))} · ${sg(v)} EPA</span>${who}`;
+}''')
+rep(F, '''${cur ? `<div class="pdesc">${esc(descOf(cur))}</div>''', '''${cur ? `<div class="pdesc">${esc(descOf(cur))} ${epaChip(cur)}</div>''')
+rep(F, '''<div>${esc(descOf(p))} ${isHL(p) ? '<span class="hlb">HL</span>' : ""}</div>''', '''<div>${esc(descOf(p))} ${isHL(p) ? '<span class="hlb">HL</span>' : ""}</div><div>${epaChip(p, true)}</div>''')
+
 # ======================= film.css =======================
 files['film.css'] += '''
 /* Stats tables (Jack 12-02): scroll inside the screen so the sideways scrollbar is always visible; header row and
@@ -162,6 +178,12 @@ files['film.css'] += '''
 .ss-jump button[data-d]{padding:5px 10px}
 .ss-t td.ep-pos{color:#5fd68f}
 .ss-t td.ep-neg{color:#ef6b5f}
+/* Film Room EPA chips */
+.epa-chip,.epa-me{display:inline-block;font:700 11px Inter,sans-serif;padding:2px 7px;border-radius:6px;margin:3px 4px 0 0;white-space:nowrap;background:rgba(255,255,255,.07);color:var(--muted);vertical-align:middle}
+.epa-chip.sm,.epa-me.sm{font-size:10.5px;padding:1px 6px}
+.epa-chip.pos,.epa-me.pos{background:rgba(63,191,117,.16);color:#5fd68f}
+.epa-chip.neg,.epa-me.neg{background:rgba(239,90,76,.16);color:#ef6b5f}
+.epa-me{border:1px solid currentColor;background:transparent}
 '''
 
 for n, s in files.items():

@@ -52,6 +52,11 @@ chains, which is worth less than a 5-yard TD. A 45-yard TD beats five 5-yard cat
 - **Game log:** an EPA column for that game (offense or defense, whichever is selected), with the season
   total or per-game average in the footer.
 
+### Film Room
+- Every play (the one playing and the play list) shows its down & distance and EPA, e.g. "3rd & 15 at the 40 ·
+  −0.27 EPA" (green = good for the offense). When the Player filter is set, a second chip shows that player's own
+  share of the play, graded against the matchup.
+
 ### Stats page
 - **Players:** an EPA column group next to Fantasy: EPA, Off EPA, Def EPA (follow Per game / Totals), EPA/play,
   Off/play, Def/play, Success%, QB grade, Rec grade, Def grade ("–" = not enough plays). Sortable; the Position
