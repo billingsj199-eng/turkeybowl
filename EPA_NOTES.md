@@ -60,6 +60,9 @@ chains, which is worth less than a 5-yard TD. A 45-yard TD beats five 5-yard cat
   share of the play, graded against the matchup.
 
 ### Stats page
+- **EPA Leaders** (top of the Players view): top-5 boards for Total / Offense / Defense EPA (follow Per game /
+  Totals) and Overall / QB / Receiver / Defense grade (graded players only). They follow the page's filters, and
+  names open the player card. The full table sits below under "All stats".
 - **Players:** an EPA column group next to Fantasy: EPA, Off EPA, Def EPA (follow Per game / Totals), Success%,
   Overall, QB grade, Rec grade, Def grade ("–" = not enough games / plays). Sortable; the Position
   filter (QB / WR) works with them.
