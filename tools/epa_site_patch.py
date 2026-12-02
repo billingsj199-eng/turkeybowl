@@ -111,29 +111,6 @@ rep(F, '''  const avg = SSF.mode === "avg";
 rep(F, '''  const fmt = (k, v, dec) => ST_PCT.includes(k) ?''', '''  const fmt = (k, v, dec) => ST_GRADE.includes(k) ? (v ? String(Math.round(v)) : "–") : ST_EPA.includes(k) ? (v ? (v > 0 ? "+" : "") + v.toFixed(ST_RATE.includes(k) ? 2 : 1) : "–") : ST_PCT.includes(k) ?''')
 rep(F, '''<td class="${SSF.sort===k?"on":""}${p[k] ? "" : " z"}">''', '''<td class="${SSF.sort===k?"on":""}${p[k] ? "" : " z"}${ST_EPA.includes(k) && p[k] ? (p[k] > 0 ? " ep-pos" : " ep-neg") : ""}">''')
 rep(F, '''"Allowed" (closest defender) is the roughest stat.</p>''', '''"Allowed" (closest defender) is the roughest stat. EPA = points added vs. what the down, distance and field spot were worth (first downs, TDs and big plays count more than empty yards; turnovers cost a lot), graded against the matchup; Success% = plays that gained enough for the down; grades = EPA per game at each position, each on its own scale (60 = average); Overall blends a player's position grades by how many plays he had at each.</p>''')
-# EPA Leaders (Jack 12-02): top 5 cards above the players table; follow the page's filters and Per game / Totals
-rep(F, '''  const byFpts = P.slice().sort((x, y) => y.fpts - x.fpts);
-  box.innerHTML = `
-    <div class="ss-wrap"><table class="ss-t st-sort"><thead>''', '''  const byFpts = P.slice().sort((x, y) => y.fpts - x.fpts);
-  box.innerHTML = `${epaLeadersHTML(P, avg)}
-    <div class="ss-wrap"><table class="ss-t st-sort"><thead>''')
-rep(F, '''// "at least N of a stat" filter''', '''// EPA Leaders (Jack 12-02): top 5 per board. EPA boards follow Per game / Totals; grade boards only list
-// players with a grade (enough games and plays). Uses the same filtered players as the table below.
-function epaLeadersHTML(P, avg){
-  if (typeof EPA === "undefined" || !P.some(p => p.epa || p.oepa || p.depa)) return "";
-  const sg = v => (v > 0 ? "+" : "") + v.toFixed(1);
-  const boards = [
-    ["epa", avg ? "Total EPA / game" : "Total EPA", sg], ["oepa", avg ? "Offense EPA / game" : "Offense EPA", sg], ["depa", avg ? "Defense EPA / game" : "Defense EPA", sg],
-    ["ovg", "Overall grade", v => String(Math.round(v))], ["qbg", "QB grade", v => String(Math.round(v))],
-    ["recg", "Receiver grade", v => String(Math.round(v))], ["defg", "Defense grade", v => String(Math.round(v))]];
-  const card = ([k, title, f]) => { const top = P.filter(p => ST_GRADE.includes(k) ? p[k] > 0 : p[k] != null && (p.epa || p.oepa || p.depa)).sort((a, b) => b[k] - a[k]).slice(0, 5);
-    return `<div class="epa-lb"><h3>${esc(title)}</h3>${top.length ? top.map((p, i) => `<div class="lb-r"><span class="rk">${i + 1}</span><span class="nm"><a class="pcard" data-n="${esc(p.name)}">${esc(p.name)}</a> <small>${esc(p.team)}</small></span><b class="${ST_GRADE.includes(k) ? "" : p[k] > 0 ? "ep-pos" : p[k] < 0 ? "ep-neg" : ""}">${f(p[k])}</b></div>`).join("") : `<div class="na">Nobody qualifies yet</div>`}</div>`; };
-  return `<h2 class="round-h">EPA Leaders</h2><div class="epa-lbs">${boards.map(card).join("")}</div>
-    <p class="ss-note" style="margin:6px 0 14px">${avg ? "Per game" : "Season totals"} · follows the filters above · grades: 60 = average for that position, Overall blends a player's position grades by plays at each.</p>
-    <h2 class="round-h">All stats</h2>`;
-}
-// "at least N of a stat" filter''')
-
 # teams: EPA (per game / total) and Success% for and against
 rep(F, '''["ptd","Pass TD","Offense",1,"g"],''', '''["epag","EPA","Offense",1,"g"],["succ","Success%","Offense",0,"p"],["ptd","Pass TD","Offense",1,"g"],''')
 rep(F, '''["cmppa","Cmp% alw","Defense",0,"p"],''', '''["cmppa","Cmp% alw","Defense",0,"p"],["epaga","EPA alw","Defense",1,"g"],["succa","Success% alw","Defense",0,"p"],''')
@@ -209,14 +186,6 @@ files['film.css'] += '''
 .epa-chip.pos,.epa-me.pos{background:rgba(63,191,117,.16);color:#5fd68f}
 .epa-chip.neg,.epa-me.neg{background:rgba(239,90,76,.16);color:#ef6b5f}
 .epa-me{border:1px solid currentColor;background:transparent}
-/* EPA Leaders boards on the Stats page */
-.epa-lbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-.epa-lb{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.epa-lb h3{margin:0 0 6px;font:700 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
-.epa-lb .lb-r b{font:700 13px Inter,sans-serif;font-variant-numeric:tabular-nums}
-.epa-lb .lb-r b.ep-pos{color:#5fd68f}
-.epa-lb .lb-r b.ep-neg{color:#ef6b5f}
-.epa-lb .lb-r a{cursor:pointer}
 '''
 
 for n, s in files.items():
