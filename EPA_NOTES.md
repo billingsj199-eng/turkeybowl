@@ -33,21 +33,20 @@ chains, which is worth less than a 5-yard TD. A 45-yard TD beats five 5-yard cat
 6. **Matchup adjustment.** Each play is compared with what that receiver usually gains / that defender
    usually allows per target (from their real plays, pulled toward average over their first ~15 targets).
    Covering the best receiver is graded against how good he actually is. Like PFF, reputation (tiers) plays no part.
-7. **Position grades, 0–100, each on its own scale.** A play's offensive credit is kept apart by role: as the
-   passer ("QB") or as the receiver / ball carrier ("Receiver"); defense is a third role. Each role is graded
-   only against others in that role (60 = that role's average, ~75 = top of the group, 90+ = far above), because
-   QBs carry most of the blame for incompletions and their EPA per play runs lower than receivers'. A QB who
-   also runs routes gets a separate receiver grade for those plays. Like PFF's normalizing, small samples are
-   pulled toward the middle: rate = EPA / (plays + K), K = 20 QB, 12 receiver, 12 defense. To count toward a
-   role's average: 30 QB plays, 10 targets, 8 defensive plays.
+7. **Position grades, 0–100, each on its own scale, from EPA PER GAME.** A play's offensive credit is kept
+   apart by role: as the passer ("QB") or as the receiver / ball carrier ("Receiver"); defense is a third role.
+   Each role is graded only against others in that role (60 = that role's average, ~75 = top of the group, 90+ =
+   far above). Per game, not per play (Jack 12-02): we don't chart who is on the field, so a receiver only "has" a
+   play when he's targeted and per-play rates would be misleading. Rate = role EPA / (games in that role + 1), so
+   1–2 game samples sit nearer average. To count toward a role's scale: 2+ games and 30 QB plays / 10 targets / 8
+   defensive plays. A QB who also runs routes gets a separate receiver grade for those plays.
 8. **Success rate (DVOA's definition).** 1st down gains 45% of the yards needed, 2nd down 60%, 3rd/4th
    converts, or a TD.
 
 ## On the site (`tools/epa_site_patch.py` adds all of this)
 ### Player card
-- **Per play:** OFF EPA / PLAY, DEF EPA / PLAY, TOTAL EPA / PLAY.
-- **Second row follows the game log's Total / Avg switch:** Total = season OFF / DEF / TOTAL EPA;
-  Avg = OFF / DEF / TOTAL EPA per game played (overtime counts with its game).
+- **OFF / DEF / TOTAL EPA, following the game log's Total / Avg switch:** Total = season EPA; Avg = per game
+  played (overtime counts with its game). No per-play EPA for people (who is on the field isn't charted).
 - **Position grade chips:** QB / Receiver / Defense, each on its own scale; "—" until the player has enough plays.
 - **Game log:** an EPA column for that game (offense or defense, whichever is selected), with the season
   total or per-game average in the footer.
@@ -58,11 +57,11 @@ chains, which is worth less than a 5-yard TD. A 45-yard TD beats five 5-yard cat
   share of the play, graded against the matchup.
 
 ### Stats page
-- **Players:** an EPA column group next to Fantasy: EPA, Off EPA, Def EPA (follow Per game / Totals), EPA/play,
-  Off/play, Def/play, Success%, QB grade, Rec grade, Def grade ("–" = not enough plays). Sortable; the Position
+- **Players:** an EPA column group next to Fantasy: EPA, Off EPA, Def EPA (follow Per game / Totals), Success%,
+  QB grade, Rec grade, Def grade ("–" = not enough games / plays). Sortable; the Position
   filter (QB / WR) works with them.
-- **Teams:** EPA/play and Success% on offense, EPA/play alw and Success% alw on defense (raw play EPA, no
-  matchup adjustment).
+- **Teams:** EPA and Success% on offense, EPA alw and Success% alw on defense (EPA follows Per game / Totals;
+  raw play EPA, no matchup adjustment).
 - **Moving around:** each table scrolls inside the screen, so the sideways scrollbar is always visible and the
   header row + player names stay put; buttons above each table (◀ Fantasy EPA Passing … ▶) jump to a column group.
 

@@ -18,7 +18,8 @@
 //     graded against how good he actually is, not against an average receiver. Like PFF, reputation
 //     (tiers) plays no part.
 //  6. Position grades (0-100): QBs as passers, receivers / ball carriers and defenders are each graded only
-//     against their own role (60 = average for that role), so a QB and a WR are never on one scale.
+//     against their own role (60 = average for that role), so a QB and a WR are never on one scale. Based on
+//     EPA PER GAME in that role (Jack 12-02), since who is on the field for each snap isn't charted.
 //  7. Success rate (DVOA's definition): 1st down gains 45% of the yards needed, 2nd down 60%,
 //     3rd/4th down converts, or a TD.
 
@@ -34,7 +35,9 @@ const EPA_CFG = {
   FLAG_PULL: 0.1, MISSED_PULL: -0.6,               // small fixed values on top of the play's EPA
   // Position grades: each role has its own scale. K = plays added to the bottom of EPA/play so small samples sit
   // near average; min = plays needed to count toward that role's average/spread.
-  ROLES: {pass: {K: 20, min: 30, label: "QB"}, recv: {K: 12, min: 10, label: "Receiver"}, def: {K: 12, min: 8, label: "Defense"}},
+  // Jack 12-02: grades use EPA PER GAME (we don't chart who is on the field, so per-play rates aren't fair).
+  // K = games added to the bottom of EPA/game so 1-2 game samples sit nearer average; minGames + min plays to count.
+  ROLES: {pass: {K: 1, minGames: 2, min: 30, label: "QB"}, recv: {K: 1, minGames: 2, min: 10, label: "Receiver"}, def: {K: 1, minGames: 2, min: 8, label: "Defense"}},
 };
 
 const EPA = (() => {
@@ -248,10 +251,11 @@ const EPA = (() => {
 
   // ---------- position grades, 0-100, each role on its own scale (Jack 12-02) ----------
   // QBs (as passers), receivers / ball carriers and defenders are each compared only with others in that role:
-  // +0.3 per dropback and +0.3 per target mean different things, so each role gets its own average and spread.
-  // Like PFF: low-snap players are pulled toward the middle (EPA / (plays + K)); 60 = average for that role,
-  // ~75 = top of the group, 90+ = far above everyone. gameIds = limit to one season's games.
-  function roleGrades(gameIds){
+  // a QB's EPA per game and a receiver's mean different things, so each role gets its own average and spread.
+  // Rate = EPA per game in that role, with few-game samples pulled toward the middle (EPA / (games + K)).
+  // 60 = average for that role, ~75 = top of the group, 90+ = far above everyone. gameIds = one season's games;
+  // hostOf = folds an overtime game into the game it belongs to.
+  function roleGrades(gameIds, hostOf){
     const ids = gameIds ? new Set(gameIds) : null, R = C.ROLES, tot = {};
     allPlays().forEach(p => {
       if (ids && !ids.has(p.game)) return;
@@ -260,21 +264,22 @@ const EPA = (() => {
         const t = tot[n] = tot[n] || {};
         ["pass", "recv", "def"].forEach(role => {
           if (!b[role + "Play"] && !b[role]) return;
-          const r = t[role] = t[role] || {epa: 0, n: 0, ok: 0};
-          r.epa += b[role] || 0; if (b[role + "Play"]) { r.n++; if (b[role + "Ok"]) r.ok++; }
+          const r = t[role] = t[role] || {epa: 0, n: 0, ok: 0, gs: new Set()};
+          r.epa += b[role] || 0; if (b[role + "Play"]) { r.n++; r.gs.add((hostOf && hostOf(p.game)) || p.game); if (b[role + "Ok"]) r.ok++; }
         });
       });
     });
     Object.keys(R).forEach(role => {
       const pool = [];
       Object.values(tot).forEach(t => { const r = t[role]; if (!r || !r.n) return;
-        r.perPlay = r.epa / r.n; r.adj = r.epa / (r.n + R[role].K); r.succ = r.ok / r.n * 100;
-        if (r.n >= R[role].min) pool.push(r.adj); });
+        r.games = r.gs.size; r.perGame = r.epa / r.games; r.adj = r.epa / (r.games + R[role].K); r.succ = r.ok / r.n * 100;
+        r.qualified = r.games >= R[role].minGames && r.n >= R[role].min;
+        if (r.qualified) pool.push(r.adj); });
       const mean = pool.length ? pool.reduce((a, b) => a + b, 0) / pool.length : 0;
       const sd = pool.length > 1 ? Math.sqrt(pool.reduce((a, b) => a + (b - mean) ** 2, 0) / (pool.length - 1)) : 0;
       Object.values(tot).forEach(t => { const r = t[role]; if (!r || !r.n) return;
         r.grade = sd > 0 ? Math.max(0, Math.min(100, 60 + 15 * (r.adj - mean) / sd)) : null;
-        r.qualified = r.n >= R[role].min; r.peers = pool.length; });
+        r.peers = pool.length; });
     });
     return tot;
   }
@@ -292,8 +297,8 @@ const EPA = (() => {
       ["off", "def"].forEach(sd => { if (!b[sd + "Play"] && !b[sd]) return;
         r[sd].epa += b[sd]; r.games.add((hostOf && hostOf(p.game)) || p.game); if (b[sd + "Play"]) { r[sd].n++; if (b[sd + "Ok"]) r[sd].ok++; } });
     });
-    const gk = sitKey + "#" + [...ids].sort().join(",");
-    const gr = gradeCache[gk] = gradeCache[gk] || roleGrades([...ids]);
+    const gk = sitKey + "#" + [...ids].sort().join(",") + (hostOf ? "#h" : "");
+    const gr = gradeCache[gk] = gradeCache[gk] || roleGrades([...ids], hostOf);
     const n = r.off.n + r.def.n, g = r.games.size, tot = r.off.epa + r.def.epa;
     return {plays: n, games: g,
       perPlay: {off: r.off.n ? r.off.epa / r.off.n : null, def: r.def.n ? r.def.epa / r.def.n : null, tot: n ? tot / n : null},
@@ -320,8 +325,8 @@ const EPA = (() => {
           r[sd].epa += b[sd]; r.games.add((hostOf && hostOf(p.game)) || p.game); if (b[sd + "Play"]) { r[sd].n++; if (b[sd + "Ok"]) r[sd].ok++; } });
       });
     });
-    const gk = sitKey + "#" + [...ids].sort().join(",");
-    const gr = gradeCache[gk] = gradeCache[gk] || roleGrades([...ids]);
+    const gk = sitKey + "#" + [...ids].sort().join(",") + (hostOf ? "#h" : "");
+    const gr = gradeCache[gk] = gradeCache[gk] || roleGrades([...ids], hostOf);
     const out = {};
     Object.entries(acc).forEach(([name, r]) => {
       const n = r.off.n + r.def.n, g = r.games.size, tot = r.off.epa + r.def.epa;
