@@ -40,6 +40,9 @@ chains, which is worth less than a 5-yard TD. A 45-yard TD beats five 5-yard cat
    play when he's targeted and per-play rates would be misleading. Rate = role EPA / (games in that role + 1), so
    1–2 game samples sit nearer average. To count toward a role's scale: 2+ games and 30 QB plays / 10 targets / 8
    defensive plays. A QB who also runs routes gets a separate receiver grade for those plays.
+   **Overall grade** = the player's position grades blended by how many plays he had at each (e.g. Luke
+   Billings 69 = 84% QB 66 + 14% defense 87 + 3% receiver). It shows once at least one position is graded;
+   positions with too few plays still count, but only by their few plays.
 8. **Success rate (DVOA's definition).** 1st down gains 45% of the yards needed, 2nd down 60%, 3rd/4th
    converts, or a TD.
 
@@ -47,7 +50,7 @@ chains, which is worth less than a 5-yard TD. A 45-yard TD beats five 5-yard cat
 ### Player card
 - **OFF / DEF / TOTAL EPA, following the game log's Total / Avg switch:** Total = season EPA; Avg = per game
   played (overtime counts with its game). No per-play EPA for people (who is on the field isn't charted).
-- **Position grade chips:** QB / Receiver / Defense, each on its own scale; "—" until the player has enough plays.
+- **Grade chips:** Overall first, then QB / Receiver / Defense, each on its own scale; "—" until the player has enough plays.
 - **Game log:** an EPA column for that game (offense or defense, whichever is selected), with the season
   total or per-game average in the footer.
 
@@ -58,7 +61,7 @@ chains, which is worth less than a 5-yard TD. A 45-yard TD beats five 5-yard cat
 
 ### Stats page
 - **Players:** an EPA column group next to Fantasy: EPA, Off EPA, Def EPA (follow Per game / Totals), Success%,
-  QB grade, Rec grade, Def grade ("–" = not enough games / plays). Sortable; the Position
+  Overall, QB grade, Rec grade, Def grade ("–" = not enough games / plays). Sortable; the Position
   filter (QB / WR) works with them.
 - **Teams:** EPA and Success% on offense, EPA alw and Success% alw on defense (EPA follows Per game / Totals;
   raw play EPA, no matchup adjustment).

@@ -49,6 +49,10 @@ function epaSectionHTML(name, season){
     const col = !ok ? "var(--muted)" : x.grade >= 75 ? "#5fd68f" : x.grade >= 60 ? "#9be37a" : x.grade >= 45 ? "var(--ink)" : "#ef6b5f";
     return `<span title="${ok ? `${R[k].label} grade vs. the other ${x.peers} ${R[k].label === "QB" ? "QBs" : R[k].label === "Defense" ? "defenders" : "receivers"} (60 = average) · ${sgnE(x.perGame)} EPA per game · ${x.games} games · ${Math.round(x.succ)}% success` : `Needs ${R[k].minGames}+ games and ${R[k].min}+ plays to get a ${R[k].label} grade (${x.games} games, ${x.n} plays so far)`}" style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;font:700 12px Inter,sans-serif">${R[k].label} <b style="color:${col};font-size:14px">${ok ? Math.round(x.grade) : "—"}</b><span style="color:var(--muted);font-weight:600">${x.games} gm</span></span>`;
   }).join("");
+  const ov = gr.overall, ovOk = ov && ov.qualified && ov.grade != null;
+  const ovCol = !ovOk ? "var(--muted)" : ov.grade >= 75 ? "#5fd68f" : ov.grade >= 60 ? "#9be37a" : ov.grade >= 45 ? "var(--ink)" : "#ef6b5f";
+  const roleName = {pass: "QB", recv: "receiver", def: "defense"};
+  const ovChip = ov ? `<span title="${ovOk ? `Overall grade: his position grades blended by how many plays he had at each (${ov.mix.map(([k, pc]) => pc + "% " + roleName[k]).join(", ")})` : "Needs a graded position (2+ games and enough plays) first"}" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid ${ovOk ? ovCol : "var(--line)"};border-radius:999px;font:800 12px Inter,sans-serif">Overall <b style="color:${ovCol};font-size:15px">${ovOk ? Math.round(ov.grade) : "—"}</b></span>` : "";
   return `
     <div class="pc-row"><span class="sec-t">Play grades (EPA) · ${season} · ${r.games} games · ${avg ? "per game" : "season total"}</span></div>
     <div class="tiles">
@@ -56,8 +60,8 @@ function epaSectionHTML(name, season){
       ${tile(avg ? "DEF EPA / GM" : "DEF EPA", row2.def, avg ? "Defensive EPA per game played" : "Season total defensive EPA", d2)}
       ${tile(avg ? "TOTAL EPA / GM" : "TOTAL EPA", row2.tot, avg ? `Total EPA per game played (${r.games} games)` : "Season total EPA, offense + defense", d2)}
     </div>
-    ${chips ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px">${chips}</div>` : ""}
-    <div class="foot-note" style="margin-top:0">EPA = points added vs. what the down, distance and field spot were worth, so first downs, TDs and big plays count more than empty yards, and turnovers cost a lot. Graded against the matchup (who was covering / who was targeted). Grades: EPA per game at each position, each on its own scale, 60 = average. Use the game log's Total / Avg switch for season totals or per game.</div>`;
+    ${chips ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px">${ovChip}${chips}</div>` : ""}
+    <div class="foot-note" style="margin-top:0">EPA = points added vs. what the down, distance and field spot were worth, so first downs, TDs and big plays count more than empty yards, and turnovers cost a lot. Graded against the matchup (who was covering / who was targeted). Grades: EPA per game at each position, each on its own scale, 60 = average; Overall blends them by plays at each. Use the game log's Total / Avg switch for season totals or per game.</div>`;
 }
 
 // Make any element open the card for a player''')
@@ -86,11 +90,11 @@ rep(H, '''>${fmt(totalPts/n)}</span></td>`;
 F = 'film.js'
 # player table: EPA column group right after Fantasy
 rep(F, '''["dfpts","Def FPTS","Fantasy",1],''', '''["dfpts","Def FPTS","Fantasy",1],
-  ["epa","EPA","EPA",1],["oepa","Off EPA","EPA",1],["depa","Def EPA","EPA",1],["esucc","Success%","EPA",0],["qbg","QB grade","EPA",0],["recg","Rec grade","EPA",0],["defg","Def grade","EPA",0],''')
+  ["epa","EPA","EPA",1],["oepa","Off EPA","EPA",1],["depa","Def EPA","EPA",1],["esucc","Success%","EPA",0],["ovg","Overall","EPA",0],["qbg","QB grade","EPA",0],["recg","Rec grade","EPA",0],["defg","Def grade","EPA",0],''')
 rep(F, '''const ST_PART = [''', '''// EPA columns (Jack 12-02, model in epa.js): EPA / Off EPA / Def EPA follow Per game / Totals (never per play:
 // who is on the field isn't charted); Success% and grades are the same in both views. Grades: each position on its own scale, 60 = average, "–" = not enough plays.
-ST_RATE.push("esucc", "qbg", "recg", "defg"); ST_PCT.push("esucc");
-const ST_EPA = ["epa", "oepa", "depa"], ST_GRADE = ["qbg", "recg", "defg"];
+ST_RATE.push("esucc", "ovg", "qbg", "recg", "defg"); ST_PCT.push("esucc");
+const ST_EPA = ["epa", "oepa", "depa"], ST_GRADE = ["ovg", "qbg", "recg", "defg"];
 const ST_PART = [''')
 rep(F, '''  const avg = SSF.mode === "avg";
   const P = [...by.values()]''', '''  if (typeof EPA !== "undefined") {   // EPA play grades for everyone in the table (recomputed whenever a play changes)
@@ -99,13 +103,14 @@ rep(F, '''  const avg = SSF.mode === "avg";
       a.epa = r.total.tot; a.oepa = r.total.off; a.depa = r.total.def;
       a.esucc = r.success || 0;
       const G = k => r.grades[k] && r.grades[k].qualified && r.grades[k].grade != null ? r.grades[k].grade : 0;
-      a.qbg = G("pass"); a.recg = G("recv"); a.defg = G("def"); });
+      a.qbg = G("pass"); a.recg = G("recv"); a.defg = G("def");
+      a.ovg = r.grades.overall && r.grades.overall.qualified ? r.grades.overall.grade : 0; });
   }
   const avg = SSF.mode === "avg";
   const P = [...by.values()]''')
 rep(F, '''  const fmt = (k, v, dec) => ST_PCT.includes(k) ?''', '''  const fmt = (k, v, dec) => ST_GRADE.includes(k) ? (v ? String(Math.round(v)) : "–") : ST_EPA.includes(k) ? (v ? (v > 0 ? "+" : "") + v.toFixed(ST_RATE.includes(k) ? 2 : 1) : "–") : ST_PCT.includes(k) ?''')
 rep(F, '''<td class="${SSF.sort===k?"on":""}${p[k] ? "" : " z"}">''', '''<td class="${SSF.sort===k?"on":""}${p[k] ? "" : " z"}${ST_EPA.includes(k) && p[k] ? (p[k] > 0 ? " ep-pos" : " ep-neg") : ""}">''')
-rep(F, '''"Allowed" (closest defender) is the roughest stat.</p>''', '''"Allowed" (closest defender) is the roughest stat. EPA = points added vs. what the down, distance and field spot were worth (first downs, TDs and big plays count more than empty yards; turnovers cost a lot), graded against the matchup; Success% = plays that gained enough for the down; grades = EPA per game at each position, each on its own scale (60 = average).</p>''')
+rep(F, '''"Allowed" (closest defender) is the roughest stat.</p>''', '''"Allowed" (closest defender) is the roughest stat. EPA = points added vs. what the down, distance and field spot were worth (first downs, TDs and big plays count more than empty yards; turnovers cost a lot), graded against the matchup; Success% = plays that gained enough for the down; grades = EPA per game at each position, each on its own scale (60 = average); Overall blends a player's position grades by how many plays he had at each.</p>''')
 # teams: EPA (per game / total) and Success% for and against
 rep(F, '''["ptd","Pass TD","Offense",1,"g"],''', '''["epag","EPA","Offense",1,"g"],["succ","Success%","Offense",0,"p"],["ptd","Pass TD","Offense",1,"g"],''')
 rep(F, '''["cmppa","Cmp% alw","Defense",0,"p"],''', '''["cmppa","Cmp% alw","Defense",0,"p"],["epaga","EPA alw","Defense",1,"g"],["succa","Success% alw","Defense",0,"p"],''')

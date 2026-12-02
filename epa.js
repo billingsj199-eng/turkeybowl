@@ -20,6 +20,7 @@
 //  6. Position grades (0-100): QBs as passers, receivers / ball carriers and defenders are each graded only
 //     against their own role (60 = average for that role), so a QB and a WR are never on one scale. Based on
 //     EPA PER GAME in that role (Jack 12-02), since who is on the field for each snap isn't charted.
+//     Overall grade = the role grades weighted by plays in each role.
 //  7. Success rate (DVOA's definition): 1st down gains 45% of the yards needed, 2nd down 60%,
 //     3rd/4th down converts, or a TD.
 
@@ -280,6 +281,16 @@ const EPA = (() => {
       Object.values(tot).forEach(t => { const r = t[role]; if (!r || !r.n) return;
         r.grade = sd > 0 ? Math.max(0, Math.min(100, 60 + 15 * (r.adj - mean) / sd)) : null;
         r.peers = pool.length; });
+    });
+    // Overall grade (Jack 12-02): each role's grade weighted by how many plays the player had in that role,
+    // so a QB's overall is mostly his QB grade and a two-way player gets a real mix. Counts once at least one
+    // of his roles is graded (qualified); roles with too few plays still count, but only by their few plays.
+    Object.values(tot).forEach(t => {
+      let w = 0, sum = 0, games = 0, any = false;
+      Object.keys(R).forEach(role => { const r = t[role]; if (!r || !r.n || r.grade == null) return;
+        w += r.n; sum += r.n * r.grade; games = Math.max(games, r.games); if (r.qualified) any = true; });
+      if (w) t.overall = {grade: sum / w, n: w, games, qualified: any,
+        mix: Object.keys(R).filter(role => t[role] && t[role].n && t[role].grade != null).map(role => [role, Math.round(100 * t[role].n / w)])};
     });
     return tot;
   }
