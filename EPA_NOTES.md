@@ -59,6 +59,10 @@ chains, which is worth less than a 5-yard TD. A 45-yard TD beats five 5-yard cat
 - **Game log:** an EPA column for that game (offense or defense, whichever is selected), with the season
   total or per-game average in the footer.
 
+- **Yards allowed (Jack 12-02):** defense game log adds YDS ALW, CMP% ALW and Y/TGT ALW (the footer works the two
+  rates out from season totals). Yards allowed = all yards on completions where he was the coverage player, including
+  yards after someone else's missed flag pull (the NFL way; EPA splits that blame, this stat doesn't).
+
 ### Film Room
 - Every play (the one playing and the play list) shows its down & distance and EPA, e.g. "3rd & 15 at the 40 ·
   −0.27 EPA" (green = good for the offense). When the Player filter is set, a second chip shows that player's own
@@ -67,7 +71,7 @@ chains, which is worth less than a 5-yard TD. A 45-yard TD beats five 5-yard cat
 ### Stats page
 - **Players:** an EPA column group next to Fantasy: EPA, Off EPA, Def EPA (follow Per game / Totals), Success%,
   Overall, QB grade, Rec grade, Def grade ("–" = not enough games / plays). Sortable; the Position
-  filter (QB / WR) works with them.
+  filter (QB / WR) works with them. The "Allowed" group also has Yds and Yds/Tgt alw (Jack 12-02).
 - **Teams:** EPA and Success% on offense, EPA alw and Success% alw on defense (EPA follows Per game / Totals;
   raw play EPA, no matchup adjustment).
 - **Moving around:** each table scrolls inside the screen, so the sideways scrollbar is always visible and the

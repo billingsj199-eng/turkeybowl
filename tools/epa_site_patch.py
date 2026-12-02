@@ -124,6 +124,22 @@ rep(F, '''      tdda: t.drvA ? 100 * t.tdDrvA / t.drvA : 0, to: t.dint - t.ints}
       epag: t.eS || 0, epaga: t.eSa || 0, succ: t.eN ? 100 * t.eOk / t.eN : 0, succa: t.eNa ? 100 * t.eOka / t.eNa : 0}; });''')
 rep(F, '''(c[0] === "diff" || c[0] === "to") && v > 0''', '''(c[0] === "diff" || c[0] === "to" || c[0] === "epag" || c[0] === "epaga") && v > 0''')
 rep(F, '''/^(opp|yda|pyda|ryda|ypa_|cmppa|tda|tdda|ints|drop|l)$/''', '''/^(opp|yda|pyda|ryda|ypa_|cmppa|tda|tdda|ints|drop|l|epaga|succa)$/''')
+# yards allowed (Jack 12-02): coverage player's yards on completions (all of it, incl. after a missed flag pull,
+# like the NFL), plus Cmp% and Yds/Tgt allowed. Card + game log, and the Stats page "Allowed" group.
+rep(F, '''def = {tkl:0, pd:0, int:0, tgta:0, reca:0, tda:0};''', '''def = {tkl:0, pd:0, int:0, tgta:0, reca:0, tda:0, ydsa:0};''')
+rep(F, '''if (p.result === "comp") { def.reca++; if (p.td) def.tda++; }''', '''if (p.result === "comp") { def.reca++; def.ydsa += +p.yds || 0; if (p.td) def.tda++; }''')
+rep(F, '''      def.tgtp = def.oppAtt ? def.tgta / def.oppAtt * 100 : null;''', '''      def.tgtp = def.oppAtt ? def.tgta / def.oppAtt * 100 : null;
+      def.cmpa = def.tgta ? 100 * def.reca / def.tgta : null; def.ypta = def.tgta ? def.ydsa / def.tgta : null;''')
+rep(F, '''["reca","Rec","Allowed",0],["tda","TD","Allowed",0],["cmpap","Cmp% alw","Allowed",0]];''', '''["reca","Rec","Allowed",0],["ydsa","Yds","Allowed",0],["tda","TD","Allowed",0],["cmpap","Cmp% alw","Allowed",0],["ypta","Yds/Tgt alw","Allowed",1]];''')
+rep(F, '''"ypt", "cmpap"];''', '''"ypt", "cmpap", "ypta"];''')
+rep(F, '''if (p.result === "comp" && (+p.yds || 0) >= 20) a.big++; } });''', '''if (p.result === "comp" && (+p.yds || 0) >= 20) a.big++; }
+    const dc = p.cov && isPass(p) && p.result === "comp" && by.get(p.cov); if (dc) dc.ydsa += +p.yds || 0; });''')
+rep(F, '''    a.cmpap = a.tgta ? 100 * a.reca / a.tgta : 0; });''', '''    a.cmpap = a.tgta ? 100 * a.reca / a.tgta : 0; a.ypta = a.tgta ? a.ydsa / a.tgta : 0; });''')
+rep(H, '''["reca","REC ALW"],["tda","TD ALW"],''', '''["reca","REC ALW"],["ydsa","YDS ALW"],["tda","TD ALW"],["cmpa","CMP% ALW",true],["ypta","Y/TGT ALW"],''')
+rep(H, '''    if (k === "tgtp") {   // share across all games''', '''    if (k === "cmpa" || k === "ypta") {   // from season totals, Film Room games only (they chart yards allowed)
+      const fg = games.filter(g => ((g[side] || {}).ydsa) != null), t = fg.reduce((a, g) => a + (+g[side].tgta || 0), 0);
+      v = t ? fg.reduce((a, g) => a + (+(k === "cmpa" ? g[side].reca : g[side].ydsa) || 0), 0) * (k === "cmpa" ? 100 : 1) / t : null;
+    } else if (k === "tgtp") {   // share across all games''')
 # scrolling: tables fit the screen + jump buttons
 rep(F, '''// "at least N of a stat" filter''', '''// Stats tables (Jack 12-02): each table scrolls inside the screen, so the sideways scrollbar is always in view
 // (header row + player names stay put), and a row of buttons jumps to each column group or one screen left/right.
