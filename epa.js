@@ -303,10 +303,41 @@ const EPA = (() => {
       grades: gr[name] || {}};
   }
 
+  // ---------- every player's season in one pass (Stats page table) ----------
+  // {name: same shape as playerSeason}. Cached until any play changes.
+  let tableCache = {};
+  function seasonTable(gameIds, hostOf){
+    build();
+    const ids = new Set(gameIds), ck = sitKey + "#" + [...ids].sort().join(",");
+    if (tableCache[ck]) return tableCache[ck];
+    const acc = {};
+    allPlays().forEach(p => {
+      if (!ids.has(p.game)) return;
+      const c = credits(p); if (!c) return;
+      Object.entries(c.by).forEach(([n, b]) => {
+        const r = acc[n] = acc[n] || {off: {epa: 0, n: 0, ok: 0}, def: {epa: 0, n: 0, ok: 0}, games: new Set()};
+        ["off", "def"].forEach(sd => { if (!b[sd + "Play"] && !b[sd]) return;
+          r[sd].epa += b[sd]; r.games.add((hostOf && hostOf(p.game)) || p.game); if (b[sd + "Play"]) { r[sd].n++; if (b[sd + "Ok"]) r[sd].ok++; } });
+      });
+    });
+    const gk = sitKey + "#" + [...ids].sort().join(",");
+    const gr = gradeCache[gk] = gradeCache[gk] || roleGrades([...ids]);
+    const out = {};
+    Object.entries(acc).forEach(([name, r]) => {
+      const n = r.off.n + r.def.n, g = r.games.size, tot = r.off.epa + r.def.epa;
+      out[name] = {plays: n, games: g,
+        perPlay: {off: r.off.n ? r.off.epa / r.off.n : null, def: r.def.n ? r.def.epa / r.def.n : null, tot: n ? tot / n : null},
+        perGame: {off: g ? r.off.epa / g : null, def: g ? r.def.epa / g : null, tot: g ? tot / g : null},
+        total: {off: r.off.epa, def: r.def.epa, tot}, success: n ? (r.off.ok + r.def.ok) / n * 100 : null, grades: gr[name] || {}};
+    });
+    tableCache = {[ck]: out};
+    return out;
+  }
+
   const ord = d => ["", "1st", "2nd", "3rd", "4th"][d] || d + "th";
   function situation(p){ const s = sitOf(p); if (!s) return ""; return `${ord(s.d)} & ${s.z === 2 ? "Goal" : s.y - C.MID} at the ${s.y}`; }
   const nextSpot = () => ({});          // situations are rebuilt automatically; nothing to pre-fill
   const info = () => { build(); return {plays: lastOdds.n, odds: lastOdds, calib, startEP: ep(C.START, 1, 1)}; };
 
-  return {ep, grade, credits, playerGame, roleGrades, playerSeason, situation, nextSpot, tgtEdge, covEdge, info, situations};
+  return {ep, grade, credits, playerGame, roleGrades, playerSeason, seasonTable, situation, nextSpot, tgtEdge, covEdge, info, situations};
 })();

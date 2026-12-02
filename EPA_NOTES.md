@@ -43,13 +43,23 @@ chains, which is worth less than a 5-yard TD. A 45-yard TD beats five 5-yard cat
 8. **Success rate (DVOA's definition).** 1st down gains 45% of the yards needed, 2nd down 60%, 3rd/4th
    converts, or a TD.
 
-## On the player card (`tools/epa_card_patch.py` adds it to index.html)
+## On the site (`tools/epa_site_patch.py` adds all of this)
+### Player card
 - **Per play:** OFF EPA / PLAY, DEF EPA / PLAY, TOTAL EPA / PLAY.
 - **Second row follows the game log's Total / Avg switch:** Total = season OFF / DEF / TOTAL EPA;
   Avg = OFF / DEF / TOTAL EPA per game played (overtime counts with its game).
 - **Position grade chips:** QB / Receiver / Defense, each on its own scale; "—" until the player has enough plays.
 - **Game log:** an EPA column for that game (offense or defense, whichever is selected), with the season
   total or per-game average in the footer.
+
+### Stats page
+- **Players:** an EPA column group next to Fantasy: EPA, Off EPA, Def EPA (follow Per game / Totals), EPA/play,
+  Off/play, Def/play, Success%, QB grade, Rec grade, Def grade ("–" = not enough plays). Sortable; the Position
+  filter (QB / WR) works with them.
+- **Teams:** EPA/play and Success% on offense, EPA/play alw and Success% alw on defense (raw play EPA, no
+  matchup adjustment).
+- **Moving around:** each table scrolls inside the screen, so the sideways scrollbar is always visible and the
+  header row + player names stay put; buttons above each table (◀ Fantasy EPA Passing … ▶) jump to a column group.
 
 ## Where it's simpler than the NFL versions (be honest about these)
 - **Small sample.** 434 plays vs. nflfastR's hundreds of thousands. Player numbers with under ~15 plays bounce around.
@@ -77,10 +87,10 @@ chains, which is worth less than a 5-yard TD. A 45-yard TD beats five 5-yard cat
 - PFF grade normalization: https://www.blog.fc.pff.com/blog/pff-fc-grades-explained
 
 ## Installing it (on the machine with the latest site code — the Mac, 12-02)
-This branch (`epa-grades`) only ADDS files (`epa.js`, `EPA_NOTES.md`, `tools/epa_card_patch.py`), so it merges
+This branch (`epa-grades`) only ADDS files (`epa.js`, `EPA_NOTES.md`, `tools/epa_site_patch.py`), so it merges
 cleanly into newer code. On the Mac, in the Turkey Bowl folder:
 1. `git fetch origin && git merge origin/epa-grades`
-2. `python3 tools/epa_card_patch.py index.html` (adds the epa.js script tag, the EPA section on the player card,
-   and the game-log EPA column; it stops with an error instead of guessing if index.html has changed)
-3. Open a player card locally and check it, then deploy as usual and commit/push.
+2. `python3 tools/epa_site_patch.py` (edits index.html, film.js and film.css; it stops and changes nothing if
+   any of them has changed where it hooks in, and does nothing if it was already run)
+3. Check a player card and the Stats page locally, then deploy as usual and commit/push.
 Grades recalculate on their own whenever a play is added, edited or deleted (Film Room edits included).
